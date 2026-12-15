@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FITRACK – Train Hard. Track Smart. Level Up.</title>
+<meta name="description" content="FITRACK is a free fitness guide with workout logging, a Filipino food macro tracker, and a leveling system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2024;--steel:#2b2f35;--line:#3d434b;--ember:#f26a1b;--chalk:#f4f2ef;--mute:#a9b0ba}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--chalk);font:16px/1.5 Barlow,system-ui,sans-serif;padding-bottom:88px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1.1}
+h1{font-size:34px;letter-spacing:.02em}
+h2{font-size:30px}
+h3{font-size:22px;margin-bottom:10px}
+p{margin:0 0 8px}
+.mute{color:var(--mute)}
+header,main{max-width:640px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:14px}
+header p{color:var(--mute);margin:2px 0 0}
+.card{background:var(--steel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.hero{display:flex;gap:18px;align-items:center}
+.ring{--pct:0;width:112px;height:112px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--ember) calc(var(--pct)*1%),var(--line) 0)}
+.ring>div{width:88px;height:88px;border-radius:50%;background:var(--steel);display:grid;place-content:center;text-align:center}
+.ring b{font:700 40px/1 "Barlow Condensed",sans-serif}
+.ring span{font-size:13px;color:var(--mute)}
+label{display:block;font-weight:500;margin-bottom:10px}
+select,input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 12px;background:var(--ink);color:var(--chalk);border:1px solid var(--line);border-radius:10px;font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;cursor:pointer}
+.primary{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--ember);color:var(--ink);font-weight:600}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.item small{display:block;color:var(--mute)}
+.del{background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;min-height:36px;padding:0 10px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%;background:var(--ember)}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.macros b{display:block;font:700 26px/1 "Barlow Condensed",sans-serif}
+.macros span{font-size:13px;color:var(--mute)}
+.me{color:var(--ember);font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--steel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{min-height:62px;background:none;border:0;color:var(--mute);font-weight:600}
+nav button[aria-current="page"]{color:var(--ember);box-shadow:inset 0 3px 0 var(--ember)}
+#live{position:fixed;left:16px;right:16px;bottom:78px;max-width:608px;margin:0 auto;background:var(--ember);color:var(--ink);font-weight:600;padding:10px 14px;border-radius:10px;display:none}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>FITRACK</h1>
+  <p>Train Hard. Track Smart. Level Up.</p>
+</header>
+<main id="app"></main>
+<div id="live" role="status" aria-live="polite"></div>
+<nav aria-label="Main">
+  <button data-tab="home">Today</button>
+  <button data-tab="food">Food</button>
+  <button data-tab="board">Board</button>
+  <button data-tab="about">About</button>
+</nav>
+<script>
+const KEY = 'fitrack-v1';
+const NAMES = ['Rookie','Regular','Lifter','Athlete','Beast','Legend'];
+const EX = ['Squat','Push-up','Deadlift','Bench press','Pull-up','Shoulder press','Lunge'];
+// [name, serving, kcal, protein g, carbs g, fat g]  (estimates: check against official food tables before presenting)
+const FOODS = [
+  ['Steamed rice','1 cup',205,4,45,0],
+  ['Chicken adobo','1 serving',300,27,4,19],
+  ['Tinolang manok','1 bowl',190,20,8,8],
+  ['Sinigang na baboy','1 bowl',260,18,12,15],
+  ['Fried bangus','1 piece',230,25,0,14],
+  ['Tortang talong','1 piece',140,8,6,9],
+  ['Monggo soup','1 bowl',180,11,28,3],
+  ['Pancit canton','1 cup',230,6,32,9],
+  ['Lumpiang shanghai','3 pieces',210,8,18,12],
+  ['Fried egg','1 egg',90,6,0,7],
+  ['Boiled egg','1 egg',78,6,1,5],
+  ['Pandesal','1 piece',90,3,17,1],
+  ['Banana (lakatan)','1 piece',90,1,23,0]
+];
+const FRIENDS = [['Bea',640],['Migs',420],['Ana',310],['Jay',150]];
+
+let S = {xp:0, w:[], m:[], goal:2000};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+S.tab = 'home';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({xp:S.xp,w:S.w,m:S.m,goal:S.goal})); } catch (e) {} };
+const today = () => new Date().toLocaleDateString('en-CA');
+
+function lv(xp){
+  let l = 1, need = 100, rem = xp;
+  while (rem >= need) { rem -= need; l++; need = 100 + (l - 1) * 50; }
+  return {l, rem, need};
+}
+
+function home(){
+  const L = lv(S.xp), ws = S.w.filter(x => x.d === today());
+  return `
+  <section class="card hero">
+    <div class="ring" style="--pct:${(L.rem / L.need * 100).toFixed(1)}"><div><b>${L.l}</b><span>Level</span></div></div>
+    <div>
+      <h2>${NAMES[Math.min(L.l - 1, NAMES.length - 1)]}</h2>
+      <p class="mute">${L.rem} of ${L.need} XP to level ${L.l + 1}</p>
+      <p class="mute">${S.xp} XP in total</p>
+    </div>
+  </section>
+  <section class="card">
+    <h3>Log a workout</h3>
+    <label>Exercise<select id="ex">${EX.map(e => `<option>${e}</option>`).join('')}</select></label>
+    <div class="row">
+      <label>Sets<input id="sets" type="number" min="1" value="3"></label>
+      <label>Reps<input id="reps" type="number" min="1" value="10"></label>
+    </div>
+    <button class="primary" data-act="addw">Add workout (+50 XP)</button>
+  </section>
+  <section class="card">
+    <h3>Today’s workouts</h3>
+    ${ws.length ? ws.map(x => `<div class="item"><div>${x.n}<small>${x.s} sets × ${x.r} reps</small></div><button class="del" data-del="w:${x.id}" aria-label="Remove ${x.n}">Remove</button></div>`).join('')
+      : '<p class="mute">Nothing logged yet. Add your first workout to earn XP.</p>'}
+  </section>`;
+}
+
+function food(){
+  const ms = S.m.filter(x => x.d === today());
+  const T = ms.reduce((a, x) => ({k:a.k + x.k, p:a.p + x.p, c:a.c + x.c, f:a.f + x.f}), {k:0, p:0, c:0, f:0});
+  const pct = Math.min(100, T.k / S.goal * 100);
+  return `
+  <section class="card">
+    <h3>Today’s macros</h3>
+    <p>${Math.round(T.k)} of ${S.goal} kcal</p>
+    <div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div>
+    <div class="macros">
+      <div><b>${Math.round(T.p)} g</b><span>Protein</span></div>
+      <div><b>${Math.round(T.c)} g</b><span>Carbs</span></div>
+      <div><b>${Math.round(T.f)} g</b><span>Fat</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <h3>Log a meal</h3>
+    <label>Food<select id="food">${FOODS.map((f, i) => `<option value="${i}">${f[0]} (${f[1]}, ${f[2]} kcal)</option>`).join('')}</select></label>
+    <label>Servings<input id="qty" type="number" min="0.5" step="0.5" value="1"></label>
+    <button class="primary" data-act="addm">Add meal (+10 XP)</button>
+  </section>
+  <section class="card">
+    <h3>Today’s meals</h3>
+    ${ms.length ? ms.map(x => `<div class="item"><div>${x.n}<small>${x.q} × serving, ${Math.round(x.k)} kcal</small></div><button class="del" data-del="m:${x.id}" aria-label="Remove ${x.n}">Remove</button></div>`).join('')
+      : '<p class="mute">No meals yet. Pick a food above to start your day.</p>'}
+  </section>
+  <section class="card">
+    <label>Daily calorie goal<input id="goal" type="number" min="800" step="50" value="${S.goal}"></label>
+  </section>`;
+}
+
+function board(){
+  const rows = FRIENDS.concat([['You', S.xp]]).sort((a, b) => b[1] - a[1]);
+  return `
+  <section class="card">
+    <h3>Leaderboard</h3>
+    <p class="mute">This is a demo board with sample players. Live friend boards are a planned feature.</p>
+    ${rows.map((r, i) => `<div class="item ${r[0] === 'You' ? 'me' : ''}"><div>${i + 1}. ${r[0]}</div><div>Level ${lv(r[1]).l}, ${r[1]} XP</div></div>`).join('')}
+  </section>`;
+}
+
+function about(){
+  return `
+  <section class="card">
+    <h3>Why FITRACK is free</h3>
+    <p>Many teenagers don’t get enough exercise, and paid fitness apps keep their best tools behind a subscription. FITRACK gives everyone the same tools for free: workout logging, a macro tracker built on Filipino food, and a leveling system that rewards showing up.</p>
+  </section>
+  <section class="card">
+    <h3>How XP works</h3>
+    <p>Each workout you log gives 50 XP. Each meal you log gives 10 XP. Level 1 needs 100 XP, and every level after that needs 50 XP more than the last.</p>
+  </section>
+  <section class="card">
+    <h3>Coming next</h3>
+    <p>A camera that checks your squat and push-up form, achievements, and live leaderboards with friends.</p>
+  </section>
+  <section class="card">
+    <button class="primary" data-act="reset">Reset all my data</button>
+  </section>`;
+}
+
+function render(){
+  document.getElementById('app').innerHTML = ({home, food, board, about})[S.tab]();
+  document.querySelectorAll('nav button').forEach(b => {
+    if (b.dataset.tab === S.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+}
+
+let timer;
+function say(msg){
+  const el = document.getElementById('live');
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(timer); timer = setTimeout(() => el.style.display = 'none', 2600);
+}
+
+function gain(n, label){
+  const before = lv(S.xp).l;
+  S.xp += n; save(); render();
+  const after = lv(S.xp).l;
+  say(after > before ? `${label} Level up! You’re now level ${after}.` : `${label} +${n} XP`);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tab){ S.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.act === 'addw'){
+    const s = Math.max(1, parseInt(document.getElementById('sets').value) || 1);
+    const r = Math.max(1, parseInt(document.getElementById('reps').value) || 1);
+    S.w.push({id:Date.now(), d:today(), n:document.getElementById('ex').value, s, r});
+    gain(50, 'Workout added.');
+  }
+  if (t.dataset.act === 'addm'){
+    const f = FOODS[document.getElementById('food').value];
+    const q = Math.max(0.5, parseFloat(document.getElementById('qty').value) || 1);
+    S.m.push({id:Date.now(), d:today(), n:f[0], q, k:f[2] * q, p:f[3] * q, c:f[4] * q, f:f[5] * q});
+    gain(10, 'Meal added.');
+  }
+  if (t.dataset.del){
+    const [kind, id] = t.dataset.del.split(':');
+    const list = kind === 'w' ? 'w' : 'm';
+    S[list] = S[list].filter(x => String(x.id) !== id);
+    S.xp = Math.max(0, S.xp - (kind === 'w' ? 50 : 10));
+    save(); render();
+  }
+  if (t.dataset.act === 'reset' && confirm('Reset all FITRACK data on this device?')){
+    S = {xp:0, w:[], m:[], goal:2000, tab:'home'}; save(); render();
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.id === 'goal'){
+    S.goal = Math.max(800, parseInt(e.target.value) || 2000); save(); render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
